@@ -32,6 +32,26 @@ Move the pointer over a scene (or Tab to it and use the arrow keys) to sail the
 boat to any date and read the exact figures. Levers reshape the scene as you
 drag. "All your numbers" opens every other input.
 
+## The soundtrack
+
+"Play sound" starts quiet music and sea sound, with a different version for each
+calculator. It is off until you ask for it.
+
+- It is generated in the browser by `internal/web/static/sound.js`. There are no
+  audio files.
+- Most scenes make up their own notes as they go. Baby budget plays Brahms'
+  Lullaby (1868, public domain).
+- It depends only on which calculator is open, never on your numbers.
+- Your choice (on or off, nothing else) is kept in the browser's session storage,
+  so sound comes back after a reload or a visit to another page. Some browsers
+  then wait for your next click or key press, and the button says "Play sound"
+  until it is really playing.
+- Opening another calculator swaps the page in place (`static/nav.js`), so the
+  sound fades from one scene to the next.
+- On iPhone it plays as media, so you hear it even in silent mode, and it may
+  pause other apps' audio.
+- "Pause motion" and the sound button don't affect each other.
+
 ## Where the numbers come from
 
 - `internal/finance` is an unmodified copy of the original engine.
@@ -53,7 +73,8 @@ internal/finance/        the engine (copied)
 internal/chart/          SVG charts used under the surface (copied)
 internal/web/scene.go    engine results -> scene data
 internal/web/static/     world.js (palettes, shaders), scene.js (director),
-                         app.js (live updates), style.css, fonts/
+                         sound.js (soundtrack), app.js (live updates),
+                         nav.js (page changes), style.css, fonts/
 ```
 
 ## Good to know

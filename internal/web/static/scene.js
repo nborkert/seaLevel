@@ -7,7 +7,7 @@ window.seaLevel = (() => {
   const host = $('scene'), plot = $('plot'), labels = $('labels'), boat = $('boat'), readout = $('readout'), scrub = $('scrub'), motionBtn = $('motion');
   if (!host || !window.seaWorld) return null;
   const { worlds, vert, frag, dotVert, dotFrag } = window.seaWorld;
-  const world = worlds[host.dataset.world] || worlds.debts;
+  let world = worlds[host.dataset.world] || worlds.debts;
   const HUES = ['#ffffff', '#5fb0ff', '#ff8f55', '#2fd6b0', '#f4b740', '#ff7fb0', '#5ad06a', '#b8a8ff', '#ff8b86'];
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const KIND = { falls: 0, range: 1, mirage: 2, currents: 3, swell: 4, light: 5 };
@@ -29,7 +29,8 @@ window.seaLevel = (() => {
   let morphAt = -1e9, revealAt = -1, dirty = true, rows = 0;
   let boatX = 0, boatTo = 0, idx = 0, steered = false, sailFrom = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = calm.matches || sessionStorage.getItem('still') === '1';
+  const still = (v) => { try { if (v) sessionStorage.setItem('still', v); return sessionStorage.getItem('still'); } catch (e) { return null; } }; // storage may be blocked
+  let paused = calm.matches || still() === '1';
 
   const last = () => scene.at[scene.at.length - 1] || 1;
   // t: 0–1 across the plot for sample i. Terraces are read at their middle.
@@ -401,7 +402,7 @@ window.seaLevel = (() => {
   scrub.addEventListener('input', () => { steer(Number(scrub.value), true); kick(); });
   scrub.addEventListener('blur', () => { if (scene) { steer(focusIdx(), false); kick(); } });
   const setPaused = (p) => { paused = p; if (motionBtn) { motionBtn.setAttribute('aria-pressed', String(p)); motionBtn.textContent = p ? 'Play motion' : 'Pause motion'; } prevT = performance.now(); dirty = true; kick(); };
-  if (motionBtn) { motionBtn.hidden = false; motionBtn.addEventListener('click', () => { sessionStorage.setItem('still', paused ? '0' : '1'); setPaused(!paused); }); }
+  if (motionBtn) { motionBtn.hidden = false; motionBtn.addEventListener('click', () => { still(paused ? '0' : '1'); setPaused(!paused); }); }
   setPaused(paused);
   calm.addEventListener('change', () => setPaused(calm.matches));
   new ResizeObserver(relayout).observe(plot);
@@ -409,5 +410,11 @@ window.seaLevel = (() => {
   new IntersectionObserver((es) => { seen = es[0].isIntersecting; prevT = performance.now(); if (seen) kick(); }).observe(host);
   document.addEventListener('visibilitychange', () => { prevT = performance.now(); kick(); });
   if (document.fonts) document.fonts.ready.then(relayout);
+  // Another calculator, same page: start over as if it had just loaded.
+  document.addEventListener('voyage', () => {
+    world = worlds[host.dataset.world] || worlds.debts; scene = null; live.length = 0;
+    [now, from, to, px].forEach((a) => a.fill(0)); Object.assign(range, { lo: 0, hi: 1, fromLo: 0, fromHi: 1, toLo: 0, toHi: 1 });
+    morphAt = -1e9; revealAt = -1; idx = 0; steered = false; boatX = boatTo = sailFrom = 0; slow = count = 0; dirty = true;
+  });
   return { show, stats: () => ({ quality, ok, water: geo.water, scale: geo.scale, x0: geo.x0, x1: geo.x1, px, rows }) };
 })();

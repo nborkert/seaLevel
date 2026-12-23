@@ -58,25 +58,33 @@
     showScene();
   };
 
-  let timer = 0, busy = false, again = false;
+  let timer = 0, busy = false, again = false, leg = 0;
   const fail = "Couldn't update. Press \u201cUpdate my results\u201d to try again.";
   // One request at a time, always followed by one with the latest values.
   const refresh = async () => {
     if (busy) { again = true; return; }
-    busy = true;
+    busy = true; const mine = leg; // leg changes when another calculator opens
     const form = area.querySelector('form'), params = new URLSearchParams();
     for (const [k, v] of new FormData(form)) if (typeof v === 'string' && v.trim() !== '') params.append(k, v);
     try {
       const res = await fetch(form.getAttribute('action') + '?' + params, { headers: { 'X-Fragment': 'all' } });
-      if (status) status.textContent = res.ok ? '' : res.status === 414 ? 'That scenario is too long to save in a link. Try shorter debt nicknames.' : fail;
       const html = res.ok ? await res.text() : '';
-      if (html) swap(html);
-    } catch (e) { if (status) status.textContent = fail; }
+      if (mine === leg && status) status.textContent = res.ok ? '' : res.status === 414 ? 'That scenario is too long to save in a link. Try shorter debt nicknames.' : fail;
+      if (html && mine === leg) swap(html);
+    } catch (e) { if (status && mine === leg) status.textContent = fail; }
     busy = false;
     if (again) { again = false; refresh(); }
   };
 
   const go = () => { timer = 0; refresh(); };
+
+  const offerCopy = () => { const copy = document.querySelector('[data-copy]'); if (copy && navigator.clipboard) copy.hidden = false; };
+  offerCopy();
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-copy]')) return;
+    const say = (t) => { document.querySelector('.copy-status').textContent = t; };
+    navigator.clipboard.writeText(location.href).then(() => say('Link copied'), () => say('Copy failed; copy the address bar instead'));
+  });
 
   if (area) {
     enhance();
@@ -100,17 +108,18 @@
         timer = setTimeout(go, 300);
       }
     });
+    const drop = () => { clearTimeout(timer); timer = 0; again = false; leg++; }; // updates still on their way are for the old page
+    document.addEventListener('castoff', drop);
+    document.addEventListener('voyage', () => { // nav.js brought in another calculator
+      drop();
+      enhance(); offerCopy();
+      const inner = document.querySelector('#results .results-inner');
+      if (inner) setQuery(inner.dataset.query || '');
+      showScene();
+    });
     document.addEventListener('keydown', (e) => {
       const d = $('drawer');
       if (e.key === 'Escape' && d && d.open && !document.querySelector(':popover-open')) { d.open = false; d.querySelector('summary').focus(); }
     });
-  }
-
-  const copy = document.querySelector('[data-copy]'), copied = document.querySelector('.copy-status');
-  if (copy && navigator.clipboard) {
-    copy.hidden = false;
-    copy.addEventListener('click', () => navigator.clipboard.writeText(location.href).then(
-      () => { copied.textContent = 'Link copied'; },
-      () => { copied.textContent = 'Copy failed; copy the address bar instead'; }));
   }
 })();

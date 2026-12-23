@@ -25,6 +25,10 @@ var templateFS embed.FS
 //go:embed static
 var staticFS embed.FS
 
+// scripts are the page scripts covered by the ?v= version. A script missing
+// here could stay in browser caches for up to a year after it changes.
+var scripts = []string{"app.js", "nav.js", "scene.js", "sound.js", "world.js"}
+
 // Server holds parsed templates and static assets. It is safe for
 // concurrent use.
 type Server struct {
@@ -63,16 +67,9 @@ func New(opt Options) (*Server, error) {
 		return nil, err
 	}
 	s.css = append([]byte(chart.CSS+"\n"), site...)
-	h := fnv.New64a()
-	h.Write(s.css)
-	for _, name := range []string{"app.js", "scene.js", "world.js"} {
-		js, err := fs.ReadFile(sub, name)
-		if err != nil {
-			return nil, err
-		}
-		h.Write(js)
+	if s.version, err = assetVersion(sub, s.css); err != nil {
+		return nil, err
 	}
-	s.version = strconv.FormatUint(h.Sum64(), 36)
 
 	base, err := template.New("base").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/partials.html")
 	if err != nil {
@@ -87,6 +84,20 @@ func New(opt Options) (*Server, error) {
 		s.pages[name] = t
 	}
 	return s, nil
+}
+
+// assetVersion hashes the styles and every page script into the ?v= value.
+func assetVersion(static fs.FS, css []byte) (string, error) {
+	h := fnv.New64a()
+	h.Write(css)
+	for _, name := range scripts {
+		js, err := fs.ReadFile(static, name)
+		if err != nil {
+			return "", err
+		}
+		h.Write(js)
+	}
+	return strconv.FormatUint(h.Sum64(), 36), nil
 }
 
 var funcs = template.FuncMap{
