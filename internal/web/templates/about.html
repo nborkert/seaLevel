@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="hero">
+  
+  <h1>About our numbers</h1>
+  <p class="question">Every default and rule we use, where it comes from, and when we last checked it.</p>
+</div>
+<section class="card prose" aria-labelledby="src-h">
+  <h2 id="src-h">Data sources</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Data sources">
+  <table>
+    <thead><tr><th scope="col">What</th><th scope="col">Value we use</th><th scope="col">Last verified</th></tr></thead>
+    <tbody>
+    {{range .R.Sources}}<tr><th scope="row"><a href="{{.URL}}" rel="noopener noreferrer">{{.What}}</a></th><td>{{.Value}}</td><td>{{.Verified}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card prose" aria-labelledby="how-h">
+  <h2 id="how-h">How the math works</h2>
+  <ul>
+    <li><strong>Month by month.</strong> Every simulation steps one month at a time, up to 50 years.</li>
+    <li><strong>Debt interest.</strong> Each month we add one-twelfth of the APR to the balance (rounded to the cent), then subtract your payment. Federal servicers use daily simple interest, so real numbers can differ slightly.</li>
+    <li><strong>Investments.</strong> A 7% yearly return becomes about 0.565% a month, compounded. Contributions land at the end of each month. No taxes, fees or market ups and downs.</li>
+    <li><strong>Today's dollars.</strong> When you turn this on, future amounts are divided by (1 + inflation) for each year, so you can compare them with prices now.</li>
+    <li><strong>Neutral.</strong> No ads, no affiliate links, no product picks. We don't know who you are and we don't want to.</li>
+  </ul>
+</section>
+{{end}}

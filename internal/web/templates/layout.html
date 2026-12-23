@@ -1,0 +1,40 @@
+{{define "layout"}}<!doctype html>
+<html lang="en" data-theme="dark"{{with .Module}} data-world="{{.ID}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}} · Sea Level</title>
+{{with .Description}}<meta name="description" content="{{.}}">{{end}}
+<link rel="icon" href="/static/favicon.svg?v={{.Version}}" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+{{if .Module}}<script src="/static/world.js?v={{.Version}}" defer></script>
+<script src="/static/scene.js?v={{.Version}}" defer></script>{{end}}
+<script src="/static/app.js?v={{.Version}}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="{{.HomeHref}}" data-keep-query>Sea Level</a>
+  <nav class="modnav" aria-label="Calculators">
+    <ol>
+      {{range .Nav}}<li><a href="{{.Href}}" data-keep-query{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a></li>
+      {{end}}
+    </ol>
+  </nav>
+  {{if .Module}}<button type="button" class="motion" id="motion" aria-pressed="false" hidden>Pause motion</button>{{end}}
+</header>
+<main id="main"{{if not .Module}} class="wrap page"{{end}} tabindex="-1">
+{{template "content" .}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="disclaimer"><strong>Educational tool only, not financial, tax, investment or legal advice.</strong> Results are estimates based on the assumptions shown and are not guarantees of future returns. Consider talking to a qualified professional.</p>
+    <p class="privacy">No accounts, no tracking, no cookies. Your numbers live only in this page's link; we don't store them, and our logs record only the page path, never your numbers.</p>
+    <p class="footer-links"><a href="{{.AboutHref}}" data-keep-query>About our numbers</a> · <a href="https://studentaid.gov/articles/repayment-calculator/" rel="noopener noreferrer">StudentAid.gov Repayment Calculator</a></p>
+  </div>
+</footer>
+{{template "glossary" .}}
+</body>
+</html>{{end}}

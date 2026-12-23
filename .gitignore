@@ -1,0 +1,21 @@
+# Build output
+/bin/
+/dist/
+/server
+*.test
+*.out
+coverage*
+
+# Local env and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

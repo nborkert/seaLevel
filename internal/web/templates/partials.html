@@ -1,0 +1,211 @@
+{{define "glossary"}}
+<div id="g-apr" class="gloss-pop" popover><p><strong>APR</strong> (annual percentage rate) is the yearly interest rate on a debt. We charge one-twelfth of it each month.</p></div>
+<div id="g-match" class="gloss-pop" popover><p><strong>Employer match</strong> is money your employer adds to your 401(k) when you contribute. "100% up to 4%" means they add $1 for each $1 you put in, up to 4% of your pay.</p></div>
+<div id="g-vesting" class="gloss-pop" popover><p><strong>Vesting</strong> is how long you must work at a company before the match money is fully yours. Check your plan's rules.</p></div>
+<div id="g-agi" class="gloss-pop" popover><p><strong>AGI</strong> (adjusted gross income) is your income after certain deductions, such as pre-tax 401(k) contributions. It's on your tax return. Your salary is a close-enough guess.</p></div>
+<div id="g-apy" class="gloss-pop" popover><p><strong>APY</strong> (annual percentage yield) is the yearly interest a savings account pays, including compounding.</p></div>
+<div id="g-rap" class="gloss-pop" popover><p><strong>RAP</strong> (Repayment Assistance Plan) is the federal income-based plan that started July 1, 2026. Your payment is a share of your income, not of your balance.</p></div>
+{{end}}
+
+{{define "field"}}
+{{- $d := "" -}}
+{{- if .Help}}{{$d = printf "%s-help" .ID}}{{end -}}
+{{- if .Msg}}{{$d = printf "%s %s-msg" $d .ID}}{{end -}}
+{{- if .Note}}{{$d = printf "%s %s-note" $d .ID}}{{end -}}
+<div class="field field-{{.Control}}{{if .Slider}} field-slider{{end}}{{if .Msg}} has-msg{{end}}">
+{{- if eq .Control "radio"}}
+  <fieldset class="seg"{{if $d}} aria-describedby="{{$d}}"{{end}}>
+    <legend>{{.Label}}</legend>
+    <div class="seg-opts">
+    {{- $f := .}}{{range $i, $o := .Options}}
+      <label class="seg-opt"><input type="radio" name="{{$f.Key}}" value="{{$o.Value}}"{{if $o.Selected}} checked{{end}}><span>{{$o.Label}}</span></label>
+    {{- end}}
+    </div>
+  </fieldset>
+{{- else if eq .Control "check"}}
+  <label class="check" for="{{.ID}}"><input type="checkbox" id="{{.ID}}" name="{{.Key}}" value="{{.Value}}"{{if .Checked}} checked{{end}}{{if $d}} aria-describedby="{{$d}}"{{end}}><span>{{.Label}}</span></label>
+{{- else}}
+  <div class="label-row">
+    <label for="{{.ID}}">{{.Label}}</label>
+    {{- if .Glossary}}<button type="button" class="gloss" popovertarget="g-{{.Glossary}}" aria-label="What does {{.Label}} mean?">?</button>{{end}}
+    {{- if .Slider}}<output class="live-val" for="{{.ID}}-range" id="{{.ID}}-out" data-prefix="{{.Prefix}}" data-suffix="{{.Suffix}}" data-per="{{.Per}}">{{.Display}}</output>{{end}}
+  </div>
+  {{- if eq .Control "select"}}
+  <select id="{{.ID}}" name="{{.Key}}"{{if $d}} aria-describedby="{{$d}}"{{end}}>
+    {{- range .Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  {{- else}}
+  <div class="affix{{if .Prefix}} has-pre{{end}}{{if .Suffix}} has-suf{{end}}">
+    {{- if .Prefix}}<span class="pre" aria-hidden="true">{{.Prefix}}</span>{{end -}}
+    <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="{{.ID}}" name="{{.Key}}" value="{{.Value}}" maxlength="16"{{with .Placeholder}} placeholder="{{.}}"{{end}}{{if .Msg}} aria-invalid="true"{{end}}{{if $d}} aria-describedby="{{$d}}"{{end}}>
+    {{- if .Suffix}}<span class="suf" aria-hidden="true">{{.Suffix}}</span>{{end -}}
+  </div>
+  {{- if .Slider}}
+  <label class="sr-only" for="{{.ID}}-range">{{.Label}} slider</label>
+  <input type="range" id="{{.ID}}-range" data-sync="{{.ID}}" min="{{.SliderMin}}" max="{{.SliderMax}}" step="{{.Step}}" value="{{.SliderVal}}" aria-valuetext="{{.ValueText}}" hidden>
+  {{- end}}
+  {{- end}}
+{{- end}}
+  {{- if .Help}}<p class="help" id="{{.ID}}-help">{{.Help}}</p>{{end}}
+  {{- if .Msg}}<p class="msg" id="{{.ID}}-msg"><span class="msg-icon" aria-hidden="true">!</span> {{.Msg}}</p>{{end}}
+  {{- if .Note}}<p class="msg" id="{{.ID}}-note"><span class="msg-icon" aria-hidden="true">i</span> {{.Note}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "debts"}}
+<div class="debts">
+  {{with .DebtsMsg}}<p class="msg"><span class="msg-icon" aria-hidden="true">!</span> {{.}}</p>{{end}}
+  {{range .Debts}}
+  {{- $id := printf "d%d" .N}}
+  <fieldset class="debt{{if .Blank}} debt-blank{{end}}{{if .Error}} debt-error{{end}}"{{if .Error}} aria-describedby="{{$id}}-err"{{end}}>
+    <legend>{{if .Blank}}Add a debt{{else}}Debt {{.N}}{{if .Label}}: {{.Label}}{{end}}{{end}}</legend>
+    <div class="debt-grid">
+      <div class="field"><label for="{{$id}}t">Type</label>
+        <select id="{{$id}}t" name="{{$id}}t">{{range .Types}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select></div>
+      <div class="field"><label for="{{$id}}l">Nickname</label>
+        <input type="text" id="{{$id}}l" name="{{$id}}l" value="{{.Label}}" maxlength="40" autocomplete="off" placeholder="Optional"></div>
+      <div class="field"><label for="{{$id}}b">Balance</label>
+        <div class="affix has-pre"><span class="pre" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" id="{{$id}}b" name="{{$id}}b" value="{{.Balance}}" maxlength="16"{{if .BalanceMsg}} aria-invalid="true" aria-describedby="{{$id}}b-msg"{{end}}></div>
+        {{with .BalanceMsg}}<p class="msg" id="{{$id}}b-msg">{{.}}</p>{{end}}</div>
+      <div class="field"><div class="label-row"><label for="{{$id}}r">APR</label><button type="button" class="gloss" popovertarget="g-apr" aria-label="What does APR mean?">?</button></div>
+        <div class="affix has-suf"><input type="text" inputmode="decimal" autocomplete="off" id="{{$id}}r" name="{{$id}}r" value="{{.APR}}" maxlength="8"{{if .APRMsg}} aria-invalid="true" aria-describedby="{{$id}}r-msg"{{end}}><span class="suf" aria-hidden="true">%</span></div>
+        {{with .APRMsg}}<p class="msg" id="{{$id}}r-msg">{{.}}</p>{{end}}</div>
+      <div class="field"><label for="{{$id}}m">Minimum / mo</label>
+        <div class="affix has-pre"><span class="pre" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" id="{{$id}}m" name="{{$id}}m" value="{{.Min}}" maxlength="16"{{if or .Error .MinMsg}} aria-invalid="true" aria-describedby="{{if .Error}}{{$id}}-err{{end}}{{if .MinMsg}} {{$id}}m-msg{{end}}"{{end}}></div>
+        {{with .MinMsg}}<p class="msg" id="{{$id}}m-msg">{{.}}</p>{{end}}</div>
+    </div>
+    {{with .Error}}<p class="msg msg-err" id="{{$id}}-err"><span class="msg-icon" aria-hidden="true">!</span> {{.}}</p>{{end}}
+  </fieldset>
+  {{end}}
+</div>
+{{end}}
+
+{{define "form"}}
+<form class="panel calc-form" method="get" action="{{.Action}}" data-live novalidate>
+  <div class="dock">
+    {{range .Dock}}{{template "field" .}}{{end}}
+    <noscript><button type="submit" class="btn btn-primary">Update my results</button></noscript>
+  </div>
+  <details class="drawer" id="drawer">
+    <summary>All your numbers</summary>
+    <div class="drawer-body">
+    {{range .Sections}}
+    {{if .Collapsible}}
+    <details class="form-sec form-sec-snap" id="{{.ID}}"{{if .Open}} open{{end}}>
+      <summary><span class="sec-title">{{.Title}}</span><span class="sec-hint">{{.Lede}}</span></summary>
+      <div class="fields">{{range .Fields}}{{template "field" .}}{{end}}</div>
+      {{if .ShowDebts}}<h3 class="sub-h">Your debts</h3>{{template "debts" .}}{{end}}
+    </details>
+    {{else}}
+    <section class="form-sec" id="{{.ID}}" aria-labelledby="{{.ID}}-h">
+      <h2 class="sec-title" id="{{.ID}}-h">{{.Title}}</h2>
+      {{with .Lede}}<p class="sec-hint">{{.}}</p>{{end}}
+      {{if .Fields}}<div class="fields">{{range .Fields}}{{template "field" .}}{{end}}</div>{{end}}
+      {{if .ShowDebts}}{{template "debts" .}}{{end}}
+    </section>
+    {{end}}
+    {{end}}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Update my results</button>
+      <a class="btn btn-ghost" href="{{.Action}}">Start over</a>
+    </div>
+    </div>
+  </details>
+  {{range .Hidden}}<input type="hidden" name="{{.Value}}" value="{{.Label}}">{{end}}
+</form>
+{{end}}
+
+{{define "results"}}
+<div class="results-inner" data-headline="{{.R.Headline.Text}}" data-query="{{.Query}}"{{with .R.Scene}} data-scene="{{.JSON}}"{{end}}>
+  <div class="headline-card tone-{{or .R.Tone "info"}}">
+    {{if .R.Headline.Text}}<p class="headline">{{.R.Headline.Pre}}<strong>{{.R.Headline.Strong}}</strong>{{.R.Headline.Post}}</p>{{end}}
+  </div>
+  <div class="deep" id="deep"><div class="wrap deep-in">
+  {{if .Adjustments}}
+  <div class="callout callout-warn" role="status">
+    <p class="callout-title">We adjusted a few inputs</p>
+    <ul>{{range .Adjustments}}<li>{{.Message}}</li>{{end}}</ul>
+  </div>
+  {{end}}
+  {{with .R}}
+  {{with .Disclaimer}}<p class="module-disclaimer" role="note">{{.}}</p>{{end}}
+  {{if .Stats}}
+  <ul class="stats" aria-label="Key numbers">
+    {{range .Stats}}<li class="stat{{with .Tone}} stat-{{.}}{{end}}"><span class="stat-label">{{.Label}}</span><span class="stat-value">{{.Value}}</span>{{with .Sub}}<span class="stat-sub">{{.}}</span>{{end}}</li>{{end}}
+  </ul>
+  {{end}}
+  {{range .Notices}}<div class="callout callout-{{.Tone}}"><p>{{.Text}}{{if .Href}} <a href="{{.Href}}" rel="noopener noreferrer">{{.LinkText}}</a>{{end}}{{if .Glossary}} <button type="button" class="gloss" popovertarget="g-{{.Glossary}}" aria-label="What does {{.Term}} mean?">?</button>{{end}}</p></div>{{end}}
+  {{if .Ladder}}
+  <section class="card ladder-card" aria-labelledby="ladder-h">
+    <h2 id="ladder-h">Your next-dollar ladder</h2>
+    <p class="card-lede">A common order people follow. It's general education, not personal advice.</p>
+    <ol class="ladder">
+      {{range .Ladder}}
+      <li class="rung{{if .Done}} rung-done{{end}}{{if .Current}} rung-current{{end}}"{{if .Current}} aria-current="step"{{end}}>
+        <span class="rung-mark" aria-hidden="true">{{if .Done}}✓{{else}}{{.Num}}{{end}}</span>
+        <div class="rung-body">
+          <p class="rung-title">{{.Title}} <span class="rung-status">{{if .Done}}Done{{else if .Current}}Your next step{{else}}Not yet{{end}}</span></p>
+          {{with .Detail}}<p class="rung-detail">{{.}}</p>{{end}}
+          {{if .Href}}<a class="rung-link" href="{{.Href}}">{{.Link}} <span aria-hidden="true">→</span></a>{{end}}
+        </div>
+      </li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}
+  {{if .Figures}}<div class="figures">{{range .Figures}}
+  <section class="card figure" id="{{.ID}}" aria-labelledby="{{.ID}}-h">
+    <h2 id="{{.ID}}-h">{{.Title}}</h2>
+    <p class="insight">{{.Insight.Pre}}<strong>{{.Insight.Strong}}</strong>{{.Insight.Post}}</p>
+    <div class="panels{{if gt (len .Charts) 1}} panels-multi{{end}}">
+    {{range .Charts}}
+      <div class="panel-chart">
+        {{with .Label}}<h3 class="panel-label">{{.}}</h3>{{end}}
+        <div class="chart">{{.Chart}}</div>
+      </div>
+    {{end}}
+    </div>
+    {{with .Note}}<p class="fig-note">{{.}}</p>{{end}}
+    {{$fig := .}}
+    {{range $i, $p := .Charts}}{{if hasRows $p.Table}}
+    <details class="data">
+      <summary>Show the numbers{{with $p.Label}}: {{.}}{{end}}</summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="{{$fig.Title}}{{with $p.Label}}: {{.}}{{end}} data">
+      <table>
+        {{with $p.Table.Caption}}<caption>{{.}}</caption>{{end}}
+        <thead><tr>{{range $p.Table.Header}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+        <tbody>{{range $p.Table.Rows}}<tr>{{range $j, $c := .}}{{if eq $j 0}}<th scope="row">{{$c}}</th>{{else}}<td>{{$c}}</td>{{end}}{{end}}</tr>{{end}}</tbody>
+      </table>
+      </div>
+    </details>
+    {{end}}{{end}}
+  </section>
+  {{end}}</div>{{end}}
+  {{range .After}}<div class="callout callout-{{.Tone}}"><p>{{.Text}}{{if .Href}} <a href="{{.Href}}" rel="noopener noreferrer">{{.LinkText}}</a>{{end}}{{if .Glossary}} <button type="button" class="gloss" popovertarget="g-{{.Glossary}}" aria-label="What does {{.Term}} mean?">?</button>{{end}}</p></div>{{end}}
+  {{if .ReturnNote}}<p class="return-note"><span aria-hidden="true">⚠︎</span> Returns are not guaranteed; markets can lose value. We assume a steady return with no taxes or fees.</p>{{end}}
+  {{if .Method}}
+  <details class="card method">
+    <summary>How we calculate this</summary>
+    <dl>{{range .Method}}<dt>{{.Term}}</dt><dd>{{.Detail}}</dd>{{end}}</dl>
+  </details>
+  {{end}}
+  {{with .Next}}
+  <a class="next-card" href="{{.Href}}">
+    <span class="next-label">{{.Label}} <span aria-hidden="true">→</span></span>
+    <span class="next-sub">{{.Sub}}</span>
+  </a>
+  {{end}}
+  {{end}}
+  </div></div>
+</div>
+{{end}}
+
+{{define "share"}}
+<section class="share wrap" aria-labelledby="share-h">
+  <h2 id="share-h">Save or share this scenario</h2>
+  <p>Your numbers are in this link. <strong>Anyone with the link can see them.</strong>{{with .ShareNote}} <strong>{{.}}</strong>{{end}} Bookmark it to come back later; we don't store anything.</p>
+  {{with .ShareRemoveHref}}<p class="share-clean"{{if not $.ShareHasBaby}} hidden{{end}}><a href="{{.}}" data-strip="{{$.ShareStrip}}">Remove baby details from this link</a></p>{{end}}
+  <button type="button" class="btn btn-ghost" data-copy hidden>Copy link</button>
+  <span class="copy-status" role="status" aria-live="polite"></span>
+</section>
+{{end}}

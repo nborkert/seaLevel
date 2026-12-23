@@ -1,0 +1,19 @@
+# Only go.mod, cmd/ and internal/ are needed to build.
+.git
+.claude
+.idea
+.vscode
+docs
+deploy/*.sh
+deploy/*.md
+*.md
+*.log
+*.out
+*.test
+coverage*
+bin/
+dist/
+.env
+.env.*
+**/*.pem
+**/*.key

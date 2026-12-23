@@ -1,0 +1,75 @@
+# Cloud Build: build the image, push it to Artifact Registry, deploy to Cloud Run.
+# Run from the repo root:
+#   gcloud builds submit --config deploy/cloudbuild.yaml \
+#     --substitutions=_REGION=us-central1,_REPO=web,_SERVICE=first-paycheck,_RUNTIME_SA=fpp-runtime@PROJECT_ID.iam.gserviceaccount.com
+substitutions:
+  _REGION: us-central1
+  _REPO: web
+  _SERVICE: first-paycheck
+  _RUNTIME_SA: ""   # required: the dedicated runtime service account email
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_MEDIUM
+
+steps:
+  # Fail fast if required substitutions are missing (SEC-L1): without a
+  # runtime service account Cloud Run would fall back to the default
+  # compute account, which has Editor on the project.
+  - id: preflight
+    name: gcr.io/cloud-builders/docker@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        sa='${_RUNTIME_SA}'
+        if [ -z "$$sa" ]; then echo "ERROR: set _RUNTIME_SA to the dedicated runtime service account email" >&2; exit 1; fi
+        case "$$sa" in
+          *-compute@developer.gserviceaccount.com) echo "ERROR: _RUNTIME_SA must not be the default compute service account" >&2; exit 1 ;;
+          *@*.iam.gserviceaccount.com) ;;
+          *) echo "ERROR: _RUNTIME_SA does not look like a service account email: $$sa" >&2; exit 1 ;;
+        esac
+
+  - id: build
+    name: gcr.io/cloud-builders/docker@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    args:
+      - build
+      - -f
+      - deploy/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${BUILD_ID}
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    args: [push, "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${BUILD_ID}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim@sha256:9f833c654f40c95b20cd1ed693e9941d5e314ce615bceb680c41485a02ec4553
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${BUILD_ID}
+      - --region=${_REGION}
+      - --platform=managed
+      - --service-account=${_RUNTIME_SA}
+      - --allow-unauthenticated
+      - --min-instances=0
+      - --max-instances=3
+      - --cpu=1
+      - --memory=256Mi
+      - --concurrency=80
+      - --cpu-throttling
+      - --timeout=30s
+      - --ingress=all
+      # gen1: gen2 requires >= 512Mi, and this app needs none of gen2's extras.
+      - --execution-environment=gen1
+      - --port=8080
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${BUILD_ID}
+
+timeout: 900s

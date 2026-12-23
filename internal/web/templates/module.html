@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="voyage" id="live-area">
+  <div class="scene" id="scene" data-world="{{.Module.ID}}" aria-hidden="true">
+    <canvas id="gl"></canvas><canvas id="ink"></canvas>
+  </div>
+  <div class="hero">
+    <h1>{{.Module.Title}}</h1>
+    <p class="question">{{.Module.Question}}</p>
+  </div>
+  <div class="plot" id="plot">
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="boat" id="boat" aria-hidden="true" hidden>
+      <svg viewBox="0 0 44 48" width="44" height="48" focusable="false"><path class="sail" d="M21 3 L21 33 L5 33 C13 25 18 14 21 3Z"/><path class="jib" d="M24 9 C31 17 36 25 37 33 L24 33Z"/><path class="hull" d="M3 36 L41 36 C39 42 35 45 30 45 L13 45 C8 45 5 42 3 36Z"/></svg>
+    </div>
+    <div class="readout" id="readout" aria-hidden="true" hidden></div>
+    <label class="sr-only" for="scrub" id="scrub-label">Sail through time</label>
+    <input type="range" class="scrub" id="scrub" min="0" max="1" step="1" value="0" aria-valuetext="Today" hidden>
+  </div>
+{{template "live" .}}
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<p id="fetch-status" class="fetch-error" role="status"></p>
+<div class="floor">{{template "share" .}}</div>
+{{end}}
+
+{{define "live"}}
+  {{template "form" .Form}}
+  <div id="results" class="results" tabindex="-1">
+    {{template "results" .}}
+  </div>
+{{end}}
