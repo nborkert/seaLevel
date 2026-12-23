@@ -13,6 +13,8 @@
 <script src="/static/scene.js?v={{.Version}}" defer></script>
 <script src="/static/sound.js?v={{.Version}}" defer></script>{{end}}
 <script src="/static/app.js?v={{.Version}}" defer></script>
+{{if .Module}}<script src="/static/nav.js?v={{.Version}}" defer></script>
+{{end -}}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

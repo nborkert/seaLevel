@@ -125,6 +125,23 @@ func TestSoundScriptServed(t *testing.T) {
 	}
 }
 
+// nav.js swaps these parts of one calculator for another's; without any of them
+// it falls back to loading the page.
+func TestPagesHaveThePartsNavSwaps(t *testing.T) {
+	h, _ := newTestServer(t)
+	for _, m := range modules {
+		body := get(t, h, m.Path).Body.String()
+		for _, part := range []string{`data-world="` + m.ID + `">`, `<div class="hero">`, `<form class="panel calc-form"`, `<div id="results"`, `<div class="floor">`, `/static/nav.js?v=`} {
+			if !strings.Contains(body, part) {
+				t.Errorf("%s: no %s", m.Path, part)
+			}
+		}
+	}
+	if strings.Contains(get(t, h, "/about").Body.String(), "nav.js") {
+		t.Error("/about loads nav.js")
+	}
+}
+
 // Generated sound needs no change to the content security policy.
 func TestSoundKeepsCSP(t *testing.T) {
 	const want = "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; " +

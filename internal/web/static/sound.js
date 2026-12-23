@@ -52,6 +52,7 @@ window.seaSound = (() => {
   const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   // ---------- the engine ----------
+  const kept = new WeakMap(); // each context's noise and hall, made once
   // Also runs on an OfflineAudioContext, where start() books the whole length.
   const createEngine = (ctx, world, random = Math.random) => {
     const rate = ctx.sampleRate, offline = 'length' in ctx;
@@ -79,7 +80,9 @@ window.seaSound = (() => {
         for (let i = 0; i < n; i++) { const k = i / n; s += (Math.random() * 2 - 1 - s) * (0.5 - 0.38 * k); d[i] = s * Math.pow(1 - k, 3); } }
       return b;
     };
-    const hall = node('Convolver', { buffer: room() }, node('Gain', { gain: 0.5 }, mix));
+    if (!kept.has(ctx)) kept.set(ctx, { noise: hiss(), hall: room() });
+    const { noise, hall: walls } = kept.get(ctx);
+    const hall = node('Convolver', { buffer: walls }, node('Gain', { gain: 0.5 }, mix));
     const tone = node('BiquadFilter', { type: 'lowpass', frequency: world.bright, Q: 0.3 }, mix);
     const tune = node('Gain', { gain: 1 }, mix);
     tone.connect(hall); tune.connect(hall);
@@ -88,7 +91,6 @@ window.seaSound = (() => {
     // Slow drift. Once per block is plenty, and much cheaper on a filter.
     const sway = (param, speed, depth) => { if ('automationRate' in param) param.automationRate = 'k-rate';
       const o = node('Oscillator', { frequency: speed }); o.connect(node('Gain', { gain: depth }, param)); steady.push([o, 0]); };
-    const noise = hiss();
     const layer = (filter, gain, pan, speed, from) => {
       const amp = node('Gain', { gain }, node('StereoPanner', { pan }, mix)), f = node('BiquadFilter', filter, amp);
       steady.push([node('BufferSource', { buffer: noise, loop: true, playbackRate: speed }, f), from]);
@@ -109,7 +111,7 @@ window.seaSound = (() => {
     const voices = new Set();
     const busy = (t) => { let n = 0; voices.forEach((v) => { if (v.from <= t && v.to > t) n++; }); return n; };
     const sing = (type, pitch, detune, from, to, out) => {
-      const o = node('Oscillator', { type, frequency: hz(pitch), detune }, out), v = { from, to };
+      const o = node('Oscillator', { type, frequency: hz(pitch), detune }, out), v = { o, from, to };
       voices.add(v); o.start(from); o.stop(to);
       o.onended = () => { o.disconnect(); voices.delete(v); if (--out.uses === 0) out.disconnect(); };
       out.uses = (out.uses || 0) + 1;
@@ -178,12 +180,15 @@ window.seaSound = (() => {
         fade(1, s);
       },
       stop: (s = 0.4) => { clearInterval(timer); timer = 0; fade(0, s); },
+      close: () => { clearInterval(timer); timer = 0; if (began) steady.forEach(([n]) => n.stop()); voices.forEach((v) => v.o.stop()); master.disconnect(); },
       stats: () => ({ voices: voices.size, sounding: busy(ctx.currentTime), steady: steady.length }),
     };
   };
 
   // ---------- the button ----------
-  const btn = document.getElementById('sound'), world = Object.hasOwn(worlds, document.documentElement.dataset.world || '') ? worlds[document.documentElement.dataset.world] : null;
+  const btn = document.getElementById('sound');
+  const pick = () => { const id = document.documentElement.dataset.world || ''; return Object.hasOwn(worlds, id) ? worlds[id] : null; };
+  let world = pick();
   // Only on or off is remembered, in session storage.
   const recall = () => { try { const v = sessionStorage.getItem('sound'); return v === '1' || v === '0' ? v : ''; } catch (e) { return ''; } };
   const remember = (v) => { try { sessionStorage.setItem('sound', v); } catch (e) { /* storage blocked: just don't remember */ } };
@@ -192,24 +197,27 @@ window.seaSound = (() => {
   const playing = () => want && up && running();
   const label = () => { const t = playing() ? 'Mute sound' : 'Play sound'; if (btn.textContent !== t) btn.textContent = t; };
   const quiet = (p) => { if (p && p.catch) p.catch(() => {}); }; // blocked or interrupted: the label already says so
+  // iPhones can leave page sound silent unless it asks to play as media, as a
+  // video would. Handed back when the sound stops, so other apps aren't affected.
+  const session = (type) => { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* not supported */ } };
   const open = () => {
     if (ctx) return;
     ctx = new AudioContext({ latencyHint: 'playback' }); made++;
     engine = createEngine(ctx, world);
     ctx.addEventListener('statechange', settle);
   };
-  const giveUp = () => { want = up = false; clearTimeout(resting); if (ctx) { try { engine && engine.stop(0); quiet(ctx.close()); } catch (e) { /* already closed */ } } ctx = engine = null; btn.hidden = true; };
+  const giveUp = () => { want = up = false; clearTimeout(resting); if (ctx) { try { engine && engine.stop(0); quiet(ctx.close()); } catch (e) { /* already closed */ } } ctx = engine = null; session('auto'); btn.hidden = true; };
   // Bring what is playing in line with what is wanted. Safe to call at any
   // time: a suspend or resume that lands late ends up here again.
   const settle = () => {
     try {
       if (want && !document.hidden && !gone) {
-        open(); clearTimeout(resting); resting = 0;
+        session('playback'); open(); clearTimeout(resting); resting = 0;
         if (!running()) { up = false; quiet(ctx.resume()); } else if (!up) { up = true; engine.start(rise); rise = 0.7; }
       } else if (running() && !resting) {
         if (up) engine.stop(0.4);
-        up = false; resting = setTimeout(() => { resting = 0; if (ctx) quiet(ctx.suspend()); }, 520);
-      }
+        up = false; resting = setTimeout(() => { resting = 0; if (ctx) quiet(ctx.suspend()); session('auto'); }, 520);
+      } else if (!running()) session('auto');
       label();
     } catch (e) { console.error('sound:', e.message); giveUp(); }
   };
@@ -235,6 +243,13 @@ window.seaSound = (() => {
     document.addEventListener('visibilitychange', settle);
     window.addEventListener('pagehide', () => { gone = true; clearTimeout(resting); resting = 0; if (running()) { if (up) engine.stop(0.02); up = false; quiet(ctx.suspend()); } label(); });
     window.addEventListener('pageshow', (e) => { gone = false; if (e.persisted) { const v = recall(); if (v) want = v === '1'; } settle(); }); // it may have changed on another page
+    // Another calculator, same page: fade from one scene's sound to the next.
+    document.addEventListener('voyage', () => {
+      const next = pick(); if (!next || next === world) return;
+      world = next; if (!engine) return;
+      try { const old = engine; old.stop(0.8); setTimeout(old.close, 1500); engine = createEngine(ctx, world); } catch (e) { console.error('sound:', e.message); giveUp(); return; }
+      up = false; settle();
+    });
     want = recall() === '1'; settle();
   }
   return { worlds, createEngine, stats: () => ({ contexts: made, state: ctx ? ctx.state : 'none', want, playing: playing(), ...(engine ? engine.stats() : {}) }) };
