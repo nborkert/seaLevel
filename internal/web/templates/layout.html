@@ -10,7 +10,8 @@
 <link rel="icon" href="/static/favicon.svg?v={{.Version}}" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
 {{if .Module}}<script src="/static/world.js?v={{.Version}}" defer></script>
-<script src="/static/scene.js?v={{.Version}}" defer></script>{{end}}
+<script src="/static/scene.js?v={{.Version}}" defer></script>
+<script src="/static/sound.js?v={{.Version}}" defer></script>{{end}}
 <script src="/static/app.js?v={{.Version}}" defer></script>
 </head>
 <body>
@@ -23,7 +24,8 @@
       {{end}}
     </ol>
   </nav>
-  {{if .Module}}<button type="button" class="motion" id="motion" aria-pressed="false" hidden>Pause motion</button>{{end}}
+  {{if .Module}}<button type="button" class="motion" id="sound" hidden>Play sound</button>
+  <button type="button" class="motion" id="motion" aria-pressed="false" hidden>Pause motion</button>{{end}}
 </header>
 <main id="main"{{if not .Module}} class="wrap page"{{end}} tabindex="-1">
 {{template "content" .}}

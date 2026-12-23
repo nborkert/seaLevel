@@ -29,7 +29,8 @@ window.seaLevel = (() => {
   let morphAt = -1e9, revealAt = -1, dirty = true, rows = 0;
   let boatX = 0, boatTo = 0, idx = 0, steered = false, sailFrom = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = calm.matches || sessionStorage.getItem('still') === '1';
+  const still = (v) => { try { if (v) sessionStorage.setItem('still', v); return sessionStorage.getItem('still'); } catch (e) { return null; } }; // storage may be blocked
+  let paused = calm.matches || still() === '1';
 
   const last = () => scene.at[scene.at.length - 1] || 1;
   // t: 0–1 across the plot for sample i. Terraces are read at their middle.
@@ -401,7 +402,7 @@ window.seaLevel = (() => {
   scrub.addEventListener('input', () => { steer(Number(scrub.value), true); kick(); });
   scrub.addEventListener('blur', () => { if (scene) { steer(focusIdx(), false); kick(); } });
   const setPaused = (p) => { paused = p; if (motionBtn) { motionBtn.setAttribute('aria-pressed', String(p)); motionBtn.textContent = p ? 'Play motion' : 'Pause motion'; } prevT = performance.now(); dirty = true; kick(); };
-  if (motionBtn) { motionBtn.hidden = false; motionBtn.addEventListener('click', () => { sessionStorage.setItem('still', paused ? '0' : '1'); setPaused(!paused); }); }
+  if (motionBtn) { motionBtn.hidden = false; motionBtn.addEventListener('click', () => { still(paused ? '0' : '1'); setPaused(!paused); }); }
   setPaused(paused);
   calm.addEventListener('change', () => setPaused(calm.matches));
   new ResizeObserver(relayout).observe(plot);

@@ -63,6 +63,8 @@ main:focus, .results:focus { outline: none; }
 .modnav a:hover { text-decoration: underline; text-underline-offset: .5em; }
 .modnav a[aria-current="page"] { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .5em; }
 .motion { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: 550 .88rem var(--sans); cursor: pointer; text-shadow: inherit; }
+/* Wide enough for either label, so nothing shifts when it changes. */
+#sound { min-width: 6em; } #motion { min-width: 6.7em; }
 .motion:hover { text-decoration: underline; text-underline-offset: .5em; }
 
 /* ---------- The stage: scene, answer, plot, levers ---------- */
@@ -271,7 +273,7 @@ tbody th { font-weight: 600; }
 .prose li { margin-bottom: 8px; }
 .prose td, .prose th { white-space: normal; text-align: left; vertical-align: top; }
 
-@media (max-width: 1240px) {
+@media (max-width: 1340px) {
   .site-header { flex-wrap: wrap; column-gap: 16px; padding-block: 8px; }
   .brand { flex: 1; }
   .modnav { order: 3; flex: 1 0 100%; margin-inline: calc(var(--side) * -1); }
@@ -291,6 +293,10 @@ tbody th { font-weight: 600; }
   .plot { height: 372px; }
   .tag { font-size: .8rem; }
   .tag.mark, .tag.name.line, .tag.step { font-size: .88rem; }
+}
+@media (max-width: 400px) {
+  .site-header { column-gap: 6px; }
+  .motion { font-size: .8rem; }
 }
 @media (forced-colors: active) {
   .stat, .debt { border: 1px solid CanvasText; }
