@@ -27,7 +27,7 @@ var staticFS embed.FS
 
 // scripts are the page scripts covered by the ?v= version. A script missing
 // here could stay in browser caches for up to a year after it changes.
-var scripts = []string{"app.js", "nav.js", "scene.js", "sound.js", "world.js"}
+var scripts = []string{"app.js", "nav.js", "scene.js", "sound.js", "tide.js", "world.js"}
 
 // Server holds parsed templates and static assets. It is safe for
 // concurrent use.

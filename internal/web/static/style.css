@@ -56,7 +56,7 @@ main:focus, .results:focus { outline: none; }
 
 /* ---------- Top bar ---------- */
 .site-header { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 8px 28px; padding: 12px var(--side); text-shadow: var(--shade); }
-.brand { font: italic 600 1.5rem/1 var(--serif); color: var(--ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.brand { font: italic 600 1.5rem/1 var(--serif); color: var(--ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; -webkit-user-select: none; user-select: none; touch-action: manipulation; } /* tide.js: quick clicks shouldn't select or zoom */
 .modnav { min-width: 0; flex: 1; }
 .modnav ol { list-style: none; display: flex; margin: 0; padding: 0; gap: 0 2px; overflow-x: auto; scrollbar-width: none; }
 .modnav a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--ink); text-decoration: none; font-weight: 550; font-size: .94rem; white-space: nowrap; }
