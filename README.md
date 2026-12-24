@@ -52,6 +52,18 @@ calculator. It is off until you ask for it.
   pause other apps' audio.
 - "Pause motion" and the sound button don't affect each other.
 
+## The tide
+
+Click "Sea Level" five times, and the tide comes in behind the calculator with a
+small boat on it. The next click or Esc sends it out.
+
+- "Sea Level" links to Snapshot, so that is where the tide rises. The bigger the
+  share of your take-home pay left free, the higher the water.
+- It is only a picture (`internal/web/static/tide.js`). It changes no number,
+  blocks no input, saves nothing and never prints.
+- With "Pause motion" or `prefers-reduced-motion` the water appears at its level
+  and stays still.
+
 ## Where the numbers come from
 
 - `internal/finance` is an unmodified copy of the original engine.
@@ -73,8 +85,9 @@ internal/finance/        the engine (copied)
 internal/chart/          SVG charts used under the surface (copied)
 internal/web/scene.go    engine results -> scene data
 internal/web/static/     world.js (palettes, shaders), scene.js (director),
-                         sound.js (soundtrack), app.js (live updates),
-                         nav.js (page changes), style.css, fonts/
+                         sound.js (soundtrack), tide.js (easter egg),
+                         app.js (live updates), nav.js (page changes),
+                         style.css, fonts/
 ```
 
 ## Good to know
